@@ -1,0 +1,78 @@
+require "optparse"
+require_relative "version"
+require_relative "banner"
+require_relative "search"
+require_relative "output"
+require_relative "cache"
+
+module Quarry
+  module CLI
+    module_function
+
+    def run(argv)
+      options = defaults
+      terms = parser(options).parse(argv)
+
+      warn Banner.render(VERSION, color: options[:color]) unless options[:quiet]
+      refresh if options[:update]
+
+      if terms.empty? && options[:cve].nil?
+        warn "error: provide search terms or --cve"
+        exit 2
+      end
+
+      results = Search.new(sources: options[:sources]).run(
+        terms: terms,
+        cve: options[:cve],
+        platform: options[:platform],
+        type: options[:type]
+      )
+      results = results.first(options[:limit]) if options[:limit]
+
+      if options[:json]
+        puts Output.json(results)
+      else
+        puts Output.table(results, color: options[:color])
+      end
+    end
+
+    def defaults
+      {
+        sources: Search::SOURCES.keys,
+        color: $stdout.tty? && ENV["NO_COLOR"].nil?,
+        limit: nil,
+        quiet: false
+      }
+    end
+
+    def parser(options)
+      OptionParser.new do |parser|
+        parser.banner = "Usage: quarry [options] [terms...]"
+        parser.on("-c", "--cve CVE", "filter by CVE identifier") { |value| options[:cve] = value }
+        parser.on("-p", "--platform NAME", "filter by platform") { |value| options[:platform] = value }
+        parser.on("-t", "--type NAME", "filter by exploit type") { |value| options[:type] = value }
+        parser.on("-s", "--source LIST", "comma-separated sources (edb,msf)") { |value| options[:sources] = value.split(",") }
+        parser.on("-l", "--limit N", Integer, "maximum results") { |value| options[:limit] = value }
+        parser.on("--json", "write results as JSON") { options[:json] = true }
+        parser.on("--update", "refresh the cached datasets") { options[:update] = true }
+        parser.on("--no-color", "disable coloured output") { options[:color] = false }
+        parser.on("-q", "--quiet", "suppress the banner") { options[:quiet] = true }
+        parser.on("--version", "print the version and exit") do
+          puts VERSION
+          exit
+        end
+        parser.on("-h", "--help", "show this help") do
+          puts parser
+          exit
+        end
+      end
+    end
+
+    def refresh
+      %w[files_exploits.csv msf.json].each do |name|
+        path = File.join(Cache.dir, name)
+        File.delete(path) if File.exist?(path)
+      end
+    end
+  end
+end

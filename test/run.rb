@@ -1,0 +1,48 @@
+require_relative "../lib/quarry"
+
+$failures = 0
+
+def check(name)
+  yield
+  puts "ok   #{name}"
+rescue StandardError => error
+  $failures += 1
+  puts "FAIL #{name}: #{error.message}"
+end
+
+def assert(condition, message = "assertion failed")
+  raise message unless condition
+end
+
+check("csvlite parses quoted fields") do
+  rows = Quarry::Csvlite.parse(%(id,description,codes\n1,"Foo, bar ""baz""",CVE-2021-1\n))
+  assert(rows.length == 2, "expected 2 rows")
+  assert(rows[1][1] == %(Foo, bar "baz"), "quoted field mismatch: #{rows[1][1]}")
+  assert(rows[1][2] == "CVE-2021-1", "codes mismatch")
+end
+
+check("csvlite each_hash maps headers") do
+  seen = nil
+  Quarry::Csvlite.each_hash("id,description\n7,Example\n") { |row| seen = row }
+  assert(seen["id"] == "7" && seen["description"] == "Example", "hash mapping failed")
+end
+
+check("record matching and cve lookup") do
+  record = Quarry::Record.new(source: "edb", id: "42", title: "Apache Struts RCE", cves: ["CVE-2017-5638"])
+  assert(record.matches?(%w[struts rce]), "term match failed")
+  assert(!record.matches?(%w[nginx]), "false term match")
+  assert(record.has_cve?("cve-2017-5638"), "case-insensitive cve match failed")
+end
+
+check("metasploit extracts cve references") do
+  cves = Quarry::Metasploit.extract_cves(["CVE-2007-4387", "OSVDB-37667", "URL-https://example.com"])
+  assert(cves == ["CVE-2007-4387"], "unexpected cves: #{cves.inspect}")
+end
+
+check("exploitdb extracts cves from codes") do
+  cves = Quarry::Exploitdb.extract_cves("CVE-2019-11043;OSVDB-1;CVE-2019-11044")
+  assert(cves == %w[CVE-2019-11043 CVE-2019-11044], "unexpected: #{cves.inspect}")
+end
+
+puts($failures.zero? ? "\nall tests passed" : "\n#{$failures} test(s) failed")
+exit($failures.zero? ? 0 : 1)
