@@ -53,10 +53,32 @@ Filter by platform or type, limit the results, and emit JSON:
 quarry wordpress --platform php --type webapps --limit 20 --json
 ```
 
-Search only one source:
+Search only one source, or add shellcodes and papers:
 
 ```bash
 quarry nginx --source msf
+quarry execve --source shellcode --platform linux_x86
+```
+
+Narrow a noisy query — title only, exclude terms, or match the exact phrase:
+
+```bash
+quarry linux kernel --title --exclude dos,poc
+quarry "samba 3.0.20" --exact
+```
+
+Search for everything that matches the services in an nmap scan:
+
+```bash
+nmap -sV -oX scan.xml target
+quarry --nmap scan.xml
+```
+
+Read or download an exploit by its id:
+
+```bash
+quarry --examine 16320
+quarry --mirror 16320
 ```
 
 Refresh the cached datasets:
@@ -73,7 +95,13 @@ quarry --update
 | `-c, --cve CVE` | Filter by CVE identifier |
 | `-p, --platform NAME` | Filter by platform |
 | `-t, --type NAME` | Filter by exploit type |
-| `-s, --source LIST` | Comma-separated sources: `edb`, `msf` (default: both) |
+| `-s, --source LIST` | Comma-separated sources: `edb`, `msf`, `shellcode`, `paper` (default: `edb,msf`) |
+| `-x, --exclude LIST` | Exclude results matching these terms |
+| `--title` | Match terms against the title only |
+| `--exact` | Match the full phrase instead of each term |
+| `--nmap FILE` | Search for the services found in an nmap XML report |
+| `-X, --examine ID` | Print the exploit with this id to stdout |
+| `-m, --mirror ID` | Download the exploit with this id to the current directory |
 | `-l, --limit N` | Maximum number of results |
 | `--json` | Write results as JSON |
 | `--update` | Refresh the cached datasets |
@@ -90,10 +118,11 @@ first.
 
 ## Data sources
 
-- **Exploit-DB** — the `files_exploits.csv` index of the Exploit Database.
+- **Exploit-DB** — the `files_exploits.csv`, `files_shellcodes.csv` and `files_papers.csv` indexes of the Exploit Database.
 - **Metasploit Framework** — the module metadata catalog shipped with the framework.
 
-Both are downloaded once and cached locally for a day; `--update` forces a refresh.
+All are downloaded once and cached locally for a day; `--update` forces a refresh. `--examine`
+and `--mirror` fetch the exploit source on demand from the Exploit-DB repository.
 
 ## Legal notice
 
