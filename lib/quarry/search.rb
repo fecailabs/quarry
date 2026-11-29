@@ -1,9 +1,16 @@
 require_relative "exploitdb"
 require_relative "metasploit"
+require_relative "shellcodes"
+require_relative "papers"
 
 module Quarry
   class Search
-    SOURCES = { "edb" => Exploitdb, "msf" => Metasploit }.freeze
+    SOURCES = {
+      "edb" => Exploitdb,
+      "msf" => Metasploit,
+      "shellcode" => Shellcodes,
+      "paper" => Papers
+    }.freeze
     DEFAULTS = %w[edb msf].freeze
 
     def initialize(sources: DEFAULTS)

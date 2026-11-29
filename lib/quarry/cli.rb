@@ -78,7 +78,7 @@ module Quarry
     end
 
     def refresh
-      %w[files_exploits.csv msf.json].each do |name|
+      %w[files_exploits.csv msf.json files_shellcodes.csv files_papers.csv].each do |name|
         path = File.join(Cache.dir, name)
         File.delete(path) if File.exist?(path)
       end

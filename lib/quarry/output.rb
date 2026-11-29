@@ -36,6 +36,8 @@ module Quarry
       case source
       when "edb" then "#{CYAN}[edb]#{RESET}"
       when "msf" then "#{MAGENTA}[msf]#{RESET}"
+      when "shellcode" then "#{GREEN}[shc]#{RESET}"
+      when "paper" then "#{DIM}[ppr]#{RESET}"
       else "[#{source}]"
       end
     end
