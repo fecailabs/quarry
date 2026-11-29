@@ -58,5 +58,13 @@ check("record exclusion") do
   assert(!record.excluded?(%w[rce]), "should not be excluded by rce")
 end
 
+check("nmap xml yields service queries") do
+  xml = %(<nmaprun><host><ports><port portid="80"><service name="http" product="Apache httpd" version="2.4.49"/></port>) +
+        %(<port portid="22"><service name="ssh" product="OpenSSH" version="8.2"/></port></ports></host></nmaprun>)
+  queries = Quarry::Nmap.queries(xml)
+  assert(queries.include?(%w[Apache 2.4.49]), "expected apache query without daemon token, got #{queries.inspect}")
+  assert(queries.include?(%w[OpenSSH 8.2]), "expected openssh query, got #{queries.inspect}")
+end
+
 puts($failures.zero? ? "\nall tests passed" : "\n#{$failures} test(s) failed")
 exit($failures.zero? ? 0 : 1)
