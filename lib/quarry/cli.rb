@@ -25,7 +25,10 @@ module Quarry
         terms: terms,
         cve: options[:cve],
         platform: options[:platform],
-        type: options[:type]
+        type: options[:type],
+        exclude: options[:exclude],
+        title_only: options[:title_only],
+        exact: options[:exact]
       )
       results = results.first(options[:limit]) if options[:limit]
 
@@ -38,9 +41,12 @@ module Quarry
 
     def defaults
       {
-        sources: Search::SOURCES.keys,
+        sources: Search::DEFAULTS,
         color: $stdout.tty? && ENV["NO_COLOR"].nil?,
         limit: nil,
+        exclude: [],
+        title_only: false,
+        exact: false,
         quiet: false
       }
     end
@@ -51,7 +57,10 @@ module Quarry
         parser.on("-c", "--cve CVE", "filter by CVE identifier") { |value| options[:cve] = value }
         parser.on("-p", "--platform NAME", "filter by platform") { |value| options[:platform] = value }
         parser.on("-t", "--type NAME", "filter by exploit type") { |value| options[:type] = value }
-        parser.on("-s", "--source LIST", "comma-separated sources (edb,msf)") { |value| options[:sources] = value.split(",") }
+        parser.on("-s", "--source LIST", "comma-separated sources (edb,msf,shellcode,paper)") { |value| options[:sources] = value.split(",") }
+        parser.on("-x", "--exclude LIST", "exclude results matching these terms") { |value| options[:exclude] = value.split(/[|,]/) }
+        parser.on("--title", "match terms against the title only") { options[:title_only] = true }
+        parser.on("--exact", "match the full phrase instead of each term") { options[:exact] = true }
         parser.on("-l", "--limit N", Integer, "maximum results") { |value| options[:limit] = value }
         parser.on("--json", "write results as JSON") { options[:json] = true }
         parser.on("--update", "refresh the cached datasets") { options[:update] = true }

@@ -44,5 +44,19 @@ check("exploitdb extracts cves from codes") do
   assert(cves == %w[CVE-2019-11043 CVE-2019-11044], "unexpected: #{cves.inspect}")
 end
 
+check("record title-only and exact matching") do
+  record = Quarry::Record.new(source: "edb", id: "42", title: "Apache Struts RCE", path: "exploits/multiple/webapps/42.rb")
+  assert(record.matches?(%w[webapps]), "path term should match the default haystack")
+  assert(!record.matches?(%w[webapps], title_only: true), "path term should not match title-only")
+  assert(record.matches?(["struts rce"], exact: true), "exact phrase should match")
+  assert(!record.matches?(["rce struts"], exact: true), "wrong-order phrase should not match")
+end
+
+check("record exclusion") do
+  record = Quarry::Record.new(source: "edb", id: "1", title: "Linux Kernel DoS")
+  assert(record.excluded?(%w[dos]), "should be excluded by dos")
+  assert(!record.excluded?(%w[rce]), "should not be excluded by rce")
+end
+
 puts($failures.zero? ? "\nall tests passed" : "\n#{$failures} test(s) failed")
 exit($failures.zero? ? 0 : 1)

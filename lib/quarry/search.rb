@@ -4,19 +4,21 @@ require_relative "metasploit"
 module Quarry
   class Search
     SOURCES = { "edb" => Exploitdb, "msf" => Metasploit }.freeze
+    DEFAULTS = %w[edb msf].freeze
 
-    def initialize(sources: SOURCES.keys)
+    def initialize(sources: DEFAULTS)
       @sources = sources & SOURCES.keys
-      @sources = SOURCES.keys if @sources.empty?
+      @sources = DEFAULTS if @sources.empty?
     end
 
     def records
       @records ||= @sources.flat_map { |name| SOURCES[name].records }
     end
 
-    def run(terms: [], cve: nil, platform: nil, type: nil)
+    def run(terms: [], cve: nil, platform: nil, type: nil, exclude: [], title_only: false, exact: false)
       results = records.select do |record|
-        next false unless terms.empty? || record.matches?(terms)
+        next false unless terms.empty? || record.matches?(terms, title_only: title_only, exact: exact)
+        next false if record.excluded?(exclude, title_only: title_only)
         next false if cve && !record.has_cve?(cve)
         next false if platform && !includes?(record.platform, platform)
         next false if type && !includes?(record.type, type)
